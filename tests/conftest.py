@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.base import Blog, User, UserSchema
+from tests.base import Blog, BlogSchema, User, UserSchema
 
 
 @pytest.fixture
@@ -25,3 +25,8 @@ def blog(user):
 @pytest.fixture
 def serialized_user(user):
     return UserSchema().dump(user)
+
+
+@pytest.fixture
+def blog_payload(blog):
+    return BlogSchema().dump(blog)

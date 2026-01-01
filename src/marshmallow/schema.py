@@ -43,6 +43,10 @@ if typing.TYPE_CHECKING:
     from marshmallow.fields import Field
 
 
+# Run each processor on a deep copy of its input.
+_COPY_PROCESSOR_INPUT = False
+
+
 def _get_fields(attrs) -> list[tuple[str, Field]]:
     """Get fields from a class
 
@@ -1121,6 +1125,13 @@ class Schema(metaclass=SchemaMeta):
             unknown=unknown,
         )
 
+    def _processor_names(self, tag: str, *, pass_collection: bool) -> list[str]:
+        return [
+            attr_name
+            for attr_name, hook_many, _ in self._hooks[tag]
+            if hook_many == pass_collection
+        ]
+
     def _invoke_field_validators(self, *, error_store: ErrorStore, data, many: bool):
         for attr_name, _, validator_kwargs in self._hooks[VALIDATES]:
             validator = getattr(self, attr_name)
@@ -1233,6 +1244,8 @@ class Schema(metaclass=SchemaMeta):
                 continue
             # This will be a bound method.
             processor = getattr(self, attr_name)
+            if _COPY_PROCESSOR_INPUT:
+                data = copy.deepcopy(data)
             pass_original = processor_kwargs.get("pass_original", False)
 
             if many and not pass_collection:
