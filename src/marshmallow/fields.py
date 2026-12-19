@@ -1232,6 +1232,9 @@ class Boolean(Field[bool]):
 
 _D = typing.TypeVar("_D", dt.datetime, dt.date, dt.time)
 
+# Strip surrounding whitespace from string input before parsing dates and times.
+_STRIP_TEMPORAL_INPUT = False
+
 
 class _TemporalField(Field[_D], metaclass=abc.ABCMeta):
     """Base field for date and time related fields including common (de)serialization logic."""
@@ -1268,6 +1271,9 @@ class _TemporalField(Field[_D], metaclass=abc.ABCMeta):
             or self.DEFAULT_FORMAT
         )
 
+    def _format_or_default(self) -> str:
+        return self.format or self.DEFAULT_FORMAT
+
     def _serialize(self, value: _D | None, attr, obj, **kwargs) -> str | float | None:
         if value is None:
             return None
@@ -1282,6 +1288,8 @@ class _TemporalField(Field[_D], metaclass=abc.ABCMeta):
         if isinstance(value, internal_type):
             return value
         data_format = self.format or self.DEFAULT_FORMAT
+        if _STRIP_TEMPORAL_INPUT and isinstance(value, str):
+            value = value.strip()
         func = self.DESERIALIZATION_FUNCS.get(data_format)
         try:
             if func:

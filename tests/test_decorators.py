@@ -985,3 +985,17 @@ def test_post_load_method_that_appends_to_data():
 
     schema = MySchema(many=True)
     assert schema.load([{"foo": 24}]) == [{"foo": 24}, {"foo": 42}]
+
+
+class TestCollectionEnvelope:
+    class ItemSchema(Schema):
+        name = fields.Str()
+
+        @post_dump(pass_collection=True)
+        def wrap_items(self, data, many, **kwargs):
+            return {"items": data} if many else data
+
+    def test_post_dump_wraps_collections_only(self):
+        schema = self.ItemSchema()
+        assert schema.dump([{"name": "a"}], many=True) == {"items": [{"name": "a"}]}
+        assert schema.dump({"name": "a"}) == {"name": "a"}
