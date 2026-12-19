@@ -473,6 +473,67 @@ class Equal(Validator):
         return value
 
 
+class _NotEqual(Validator):
+    """Validator which succeeds if the ``value`` passed to it is
+    not equal to ``comparable``.
+
+    :param comparable: The object to compare to.
+    :param error: Error message to raise in case of a validation error.
+        Can be interpolated with `{input}` and `{other}`.
+    """
+
+    default_message = "Must not be equal to {other}."
+
+    def __init__(self, comparable, *, error: str | None = None):
+        self.comparable = comparable
+        self.error: str = error or self.default_message
+
+    def _repr_args(self) -> str:
+        return f"comparable={self.comparable!r}"
+
+    def _format_error(self, value: _T) -> str:
+        return self.error.format(input=value, other=self.comparable)
+
+    def __call__(self, value: _T) -> _T:
+        if value == self.comparable:
+            raise ValidationError(self._format_error(value))
+        return value
+
+
+class Unique(Validator):
+    """Validator which succeeds if no two items of the ``value`` passed to it
+    are equal.
+
+    :param key: Optional function applied to each item before comparing.
+    :param error: Error message to raise in case of a validation error.
+        Can be interpolated with `{input}` and `{duplicates}`.
+    """
+
+    default_message = "Must not contain duplicates: {duplicates}."
+
+    def __init__(self, key=None, *, error: str | None = None):
+        self.key = key
+        self.error: str = error or self.default_message
+
+    def _repr_args(self) -> str:
+        return f"key={self.key!r}"
+
+    def _format_error(self, value, duplicates) -> str:
+        return self.error.format(input=value, duplicates=", ".join(map(str, duplicates)))
+
+    def __call__(self, value: typing.Sequence[_T]) -> typing.Sequence[_T]:
+        seen = []
+        duplicates = []
+        for item in value:
+            marker = self.key(item) if self.key else item
+            if marker in seen and marker not in duplicates:
+                duplicates.append(marker)
+            seen.append(marker)
+        if duplicates:
+            raise ValidationError(self._format_error(value, duplicates))
+        return value
+
+
 class Regexp(Validator):
     """Validator which succeeds if the ``value`` matches ``regex``.
 

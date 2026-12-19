@@ -82,6 +82,12 @@ def assert_time_equal(t1: dt.time, t2: dt.time) -> None:
     assert t1.microsecond == t2.microsecond
 
 
+def assert_timedelta_equal(td1: dt.timedelta, td2: dt.timedelta) -> None:
+    assert td1.days == td2.days
+    assert td1.seconds == td2.seconds
+    assert td1.microseconds == td2.microseconds
+
+
 ##### Validation #####
 
 

@@ -74,6 +74,13 @@ def timestamp_ms(value: dt.datetime) -> float:
     return timestamp(value) * 1000
 
 
+def _to_aware(value: dt.datetime, tz: dt.tzinfo = dt.UTC) -> dt.datetime:
+    """Return ``value`` with ``tz`` attached if it has no timezone."""
+    if is_aware(value):
+        return value
+    return value.replace(tzinfo=tz)
+
+
 def ensure_text_type(val: str | bytes) -> str:
     if isinstance(val, bytes):
         val = val.decode("utf-8")
@@ -121,6 +128,26 @@ def _get_value_for_key(obj, key, default):
         return obj[key]
     except (KeyError, IndexError, TypeError, AttributeError):
         return getattr(obj, key, default)
+
+
+def _lookup_path_item(obj, key, default):
+    if isinstance(key, int) and is_sequence_but_not_string(obj):
+        try:
+            return obj[key]
+        except IndexError:
+            return default
+    return _get_value_for_key(obj, key, default)
+
+
+def _get_nested_value(obj, path: Sequence[str | int], default=missing):
+    """Like `get_value`, but takes the path as a sequence, so keys may contain dots
+    and list items may be addressed by index.
+    """
+    for key in path:
+        obj = _lookup_path_item(obj, key, default)
+        if obj is default:
+            break
+    return obj
 
 
 def set_value(dct: dict[str, typing.Any], key: str, value: typing.Any):

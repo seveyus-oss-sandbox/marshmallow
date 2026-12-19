@@ -1000,3 +1000,22 @@ def test_nested_field_many_serializing_generator():
     data = OtherSchema().dump(obj)
 
     assert data.get("objects") == [{"name": "foo"}, {"name": "bar"}]
+
+
+class OrderSchema(Schema):
+    quantity = fields.Int()
+    unit_price = fields.Decimal(as_string=True)
+    total = fields.Method("compute_total")
+
+    def compute_total(self, obj):
+        return str(obj["quantity"] * obj["unit_price"])
+
+
+def test_method_field_calls_schema_method():
+    data = OrderSchema().dump({"quantity": 3, "unit_price": decimal.Decimal("1.50")})
+    assert data["total"] == "4.50"
+
+
+def test_blog_payload_nests_user(blog_payload, serialized_user):
+    assert blog_payload["user"] == serialized_user
+    assert [c["name"] for c in blog_payload["collaborators"]] == ["Mick", "Keith"]
